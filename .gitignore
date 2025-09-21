@@ -1,0 +1,11 @@
+# Maven
+backend/target/
+**/*.iml
+.idea/
+.project
+.classpath
+.settings/
+
+# OS
+.DS_Store
+

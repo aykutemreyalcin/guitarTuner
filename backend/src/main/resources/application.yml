@@ -1,0 +1,7 @@
+spring:
+  application:
+    name: guitar-tuner
+
+server:
+  port: 8080
+
