@@ -1,57 +1,36 @@
-# Guitar Tuner (Java Spring Boot + HTML/CSS)
+# Guitar Tuner
 
-Bu proje, gitar akort (tuner) uygulaması için temel bir iskelet sunar. Backend Java Spring Boot ile, frontend ise sade HTML/CSS (opsiyonel küçük JS) ile hazırlanmıştır. Bu yapı, hızlıca başlayıp sonrasında Mikrofon/FFT, farklı akortlar ve UI detaylarını eklemenizi kolaylaştırır.
+Minimal, siyah ağırlıklı web tabanlı akort uygulaması. AudioWorklet → Web Worker hattı üzerinde MPM çekirdeğiyle saniyede çoklu ölçüm alır ve ibre tabanlı dark arayüzde gösterir.
 
-## Özellikler
-- Spring Boot REST API: Örnek akort verileri (Standart EADGBE)
-- Basit frontend: Akort bilgisini listeleyen minimal sayfa
-- Geliştirmeye açık: Mikrofon girişi, frekans algılama, farklı akortlar vs.
+Öne çıkanlar
+- Auto/Manual mod: Auto modda tel otomatik seçilir, Manual modda kullanıcı tel hattına dokunarak kilitler.
+- İbre tasarımı: Merkez çizgiye göre ±50 cent aralığında akıcı kayma, düşük jitter için yumuşatılmış güncellemeler.
+- Tel paneli: 6 dikey hat, uçlarında nota ve hedef frekans etiketleri (E2–E4). Aktif tel vurgu yapar.
+- Akort paketleri: Standard, Drop D (D2) ve DADGAD. A4 değişimi tüm hedefleri yeniden hesaplar.
+- İşitsel referans: Opsiyonel sine referansı (ses verildiğinde A4, hacim kaydırılabilir).
+- PWA temeli: Manifest + offline cache; HTTPS/localhost’ta mikrofon izniyle çalışır.
+- Gürültü filtresi: Adaptif RMS tabanlı noise floor + harmonicity denetimi; ince tel fundamental’larını öne çıkarmak için pre-emphasis.
 
-## Proje Yapısı
-```
-backend/
-  pom.xml
-  src/main/java/com/aykut/guitartuner/
-    GuitarTunerApplication.java
-    controller/
-      TuningController.java
-  src/main/resources/
-    application.yml
-frontend/
-  index.html
-  styles.css
-  app.js
-.gitignore
-```
+Geliştirme / Çalıştırma
+- Mikrofon izinleri için HTTPS veya `localhost` gereklidir.
+- Hızlı başlatma:
+  - `npm start` → `python3 -m http.server 5173 --bind 0.0.0.0`
+  - veya: `python3 -m http.server 5173 --bind 0.0.0.0`
+- Aynı ağda telefon/tablet testi:
+  - Mac’in yerel IP’sini (ör. `192.168.1.42`) Sistem Ayarları → Ağ menüsünden bulun.
+  - Mobil tarayıcıda `http://<yerel-ip>:5173` adresine gidin (cihazların aynı Wi‑Fi’da olması gerekir).
+  - iOS’ta mikrofon izinleri HTTPS ister; LAN testleri için Safari > Ayarlar > “Yerel Ağ” izninin açık olduğundan emin olun.
 
-## Gereksinimler
-- Java 17+
-- Maven 3.8+
+Kullanım ipuçları
+- "Başlat" ile mikrofonu etkinleştirip Auto modda doğrudan çalın; ibre sağa kayarsa gevşetin, sola kayarsa sıkın.
+- Manuel senaryolarda Auto anahtarını kapatıp ilgili tel hattına dokunun.
+- Kalibrasyon kutusundan A4 değerini 415–466 Hz aralığında güncelleyin; tel etiketlerindeki Hz değerleri eş zamanlı güncellenir.
 
-## Backend (Spring Boot)
-- Çalıştırma:
-  - Proje kökünde: `cd backend && mvn spring-boot:run`
-- Servis varsayılan port: `http://localhost:8080`
-- Örnek endpointler:
-  - `GET /api/tunings` → Mevcut akortların listesi (isim + özet)
-  - `GET /api/tunings/standard` → Standart akort (E2 A2 D3 G3 B3 E4) detayları
+Teknik notlar
+- Worker tarafında adaptif pencere (2–8K örnek) + RMS gate ile düşük frekanslarda kararlı ölçüm.
+- Paylaşımlar transferable Float32Array ile yapıldığı için SharedArrayBuffer gerektirmez.
+- Gecikme: Düşük E telinde ~120–150 ms; orta tel ve üzeri ~80 ms civarı.
 
-Not: İlk derlemede Maven bağımlılıklarını indirecektir (internet gerekir).
-
-## Frontend (HTML/CSS)
-- Geliştirme sırasında basit bir statik sunucu ile açabilirsiniz:
-  - `cd frontend && python3 -m http.server 5500` → `http://localhost:5500`
-  - veya IDE Live Server/benzeri eklentiler
-- Sayfa, backend’den `http://localhost:8080/api/tunings/standard` endpoint’ini çağırır.
-
-## Sonraki Adımlar (Öneri)
-- Mikrofon/Audio API ile gerçek zamanlı frekans tespiti (Web Audio API + FFT)
-- Farklı akort setleri (Drop D, DADGAD vb.)
-- Hedef frekansla mevcut frekans arasındaki farkı görselleme (iğneli gösterge)
-- Basit i18n (TR/EN)
-
-## Geliştirme İpuçları
-- CORS geliştirme için açık bırakıldı. Üretimde domain bazlı kısıtlama önerilir.
-- Endpoint ve veri şemalarını genişletirken küçük ve bağımsız PR’lar tercih edin.
-
-İyi çalışmalar!
+Service Worker notu
+- Güvenli bağlamda (HTTPS) PWA modunda devrededir. `http://localhost` gibi güvensiz ortamlarda otomatik olarak devre dışı bırakılır ve varsa önceki SW kaydı silinir.
+- Üretim deploy’unda HTTPS üzerinden eriştiğinizde offline cache yeniden devreye girer.
